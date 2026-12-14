@@ -34,7 +34,7 @@ All detection, masking, and aliasing run **strictly locally** with **zero third-
 
 ## Architecture
 
-Everything runs **inside your local Hermes process** before any prompt leaves the machine and before any tool output enters conversation history:
+All scanning, masking, and alias management run **inside your local Hermes process** before outbound requests reach a model provider and before tool output is returned to the model:
 
 ```mermaid
 flowchart TB
