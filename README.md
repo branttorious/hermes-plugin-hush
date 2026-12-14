@@ -32,6 +32,99 @@ All detection, masking, and aliasing run **strictly locally** with **zero third-
 
 ---
 
+## Architecture
+
+Everything runs **inside your local Hermes process** before any prompt leaves the machine and before any tool output enters conversation history:
+
+```mermaid
+flowchart TB
+    subgraph LOCAL["Local Machine — Hermes Agent + Hush Privacy Firewall"]
+        direction TB
+
+        USER["User Prompt"]
+        PRE_LLM["Hook: pre_llm_call
+        RuleDetector + Active Profile"]
+        BLOCK_PROMPT["BLOCKED Locally
+        Counts & rules only · zero raw values"]
+        LLM_MW["Middleware: llm_request
+        Scrubs user & tool messages
+        Optional localhost bypass"]
+
+        subgraph MEMORY["Memory-Only AliasSession (Never Written to Disk)"]
+            ALIAS["Deterministic Session Map
+            raw value ↔ [EMAIL_1] · [SECRET_1] · [CARD_1]"]
+            LIFECYCLE["Auto-Wipe Triggers
+            on_session_finalize · on_session_reset
+            on_session_delete · 15m idle TTL"]
+            LIFECYCLE -.->|"wipes mappings"| ALIAS
+        end
+
+        subgraph LEVEL_B["Level B — Opt-In Rehydration & Guardrails"]
+            TOOL_MW["Middleware: tool_request
+            Allow-listed tools only (e.g. write_file)"]
+            PRE_TOOL["Hook: pre_tool_call
+            Fail-Closed Security Gate"]
+            BLOCK_TOOL["BLOCKED Locally
+            Disallowed tool or expired alias"]
+        end
+
+        subgraph TOOLS["Local Tools & Terminal"]
+            RUN_TOOL["Built-in / MCP / Terminal Tools"]
+            TRANSFORM["Hooks: transform_terminal_output
+            & transform_tool_result"]
+        end
+
+        subgraph UTILS["Direct Hush Tools (Secret-Free Reports)"]
+            HUSH_TOOLS["hush_audit · hush_scan_text · hush_session"]
+        end
+
+        USER --> PRE_LLM
+        PRE_LLM -->|"prompt_policy: block (default)"| BLOCK_PROMPT
+        PRE_LLM -->|"prompt_policy: redact"| LLM_MW
+        PRE_LLM <--> ALIAS
+        LLM_MW <--> ALIAS
+
+        TOOL_MW <-->|"rehydrates if allow-listed"| ALIAS
+        TOOL_MW --> PRE_TOOL
+        PRE_TOOL -->|"disallowed tool or expired alias"| BLOCK_TOOL
+        PRE_TOOL -->|"clean / rehydrated args"| RUN_TOOL
+
+        RUN_TOOL -->|"raw stdout / file contents"| TRANSFORM
+        TRANSFORM <-->|"masks with aliases (Level A)"| ALIAS
+        HUSH_TOOLS <--> ALIAS
+    end
+
+    LLM(["External LLM Provider
+    Sees ONLY [EMAIL_1], [SECRET_1], [CARD_1]"])
+
+    LLM_MW -->|"Redacted messages only"| LLM
+    TRANSFORM -->|"Redacted tool results"| LLM
+    LLM -->|"Tool call using placeholders"| TOOL_MW
+
+    classDef local fill:#0f172a,stroke:#475569,color:#f8fafc
+    classDef hook fill:#1e293b,stroke:#38bdf8,color:#f8fafc
+    classDef memory fill:#064e3b,stroke:#10b981,color:#ecfdf5
+    classDef block fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+    classDef llm fill:#422006,stroke:#f59e0b,color:#fffbeb
+    classDef util fill:#1e1b4b,stroke:#818cf8,color:#eef2ff
+
+    class USER,RUN_TOOL local
+    class PRE_LLM,LLM_MW,TOOL_MW,PRE_TOOL,TRANSFORM hook
+    class ALIAS,LIFECYCLE memory
+    class BLOCK_PROMPT,BLOCK_TOOL block
+    class LLM llm
+    class HUSH_TOOLS util
+```
+
+### How the Trust Boundary Works
+
+1. **Outbound Prompts (`pre_llm_call` → `llm_request`):** Every user prompt is scanned locally with `RuleDetector` (`hush/rules.json`, Luhn card checks, SSN validation, custom terms). Under the default `block` policy, sensitive prompts stop before any network call. Under `redact`, values are swapped for consistent placeholders before reaching the provider.
+2. **Inbound Tool & Terminal Output (`transform_terminal_output` / `transform_tool_result`):** Raw file contents, logs, and command outputs are masked locally with the session's `AliasSession` before entering conversation history, letting the model correlate `[EMAIL_1]` across files without seeing raw data.
+3. **Selective Rehydration & Exfiltration Guard (`tool_request` → `pre_tool_call`):** Disabled by default. When enabled, only tools explicitly named in `rehydrate_allowlist` receive raw values; disallowed tools (such as `terminal`) are blocked from receiving active aliases, and allow-listed tools fail closed if an alias has expired or been cleared.
+4. **Zero Persistence:** Alias tables live strictly in RAM, expire via Hermes's suspend-aware `deadline_clock()`, and are wiped automatically on `on_session_finalize`, `on_session_reset`, `on_session_delete`, or `hush_session clear`.
+
+---
+
 ## See It in Action
 
 ### 1. Prompt Firewall — Default `block` Policy
