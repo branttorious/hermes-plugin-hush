@@ -1,0 +1,4 @@
+2026-12-14T10:01:02Z INFO  auth: login attempt for alice.morgan@acme-demo.example
+2026-12-14T10:01:03Z WARN  auth: invalid header Authorization: Bearer demo_mock_token_9876543210
+2026-12-14T10:01:05Z ERROR db: connection failed postgres://demo_user:MockPass1234@db.acme-demo.example:5432/app
+2026-12-14T10:01:09Z INFO  notify: escalated incident to bob.chen@acme-demo.example

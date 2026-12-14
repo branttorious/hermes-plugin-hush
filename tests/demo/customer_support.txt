@@ -1,0 +1,7 @@
+Ticket #4821 — Billing Inquiry
+Customer: Alice Morgan
+Email: alice.morgan@acme-demo.example
+Phone: (415) 555-0192
+SSN on file: 123-45-6789
+Card on file: 4111-1111-1111-1111
+Issue: Double charge on April invoice. Please send refund confirmation to alice.morgan@acme-demo.example.
