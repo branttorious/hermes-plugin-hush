@@ -11,7 +11,7 @@ All detection and masking run strictly locally with zero third-party runtime dep
   - **Tool & terminal outputs (`transform_terminal_output` / `transform_tool_result`):** Automatically scrubs secrets and PII from command output, file reads, DB queries, and other tool results before they enter conversation history.
 - **Session-Consistent Aliasing (Level A — Default On)**
   - Memory-only exact-identity placeholders (`[EMAIL_1]`, `[SECRET_1]`, `[CARD_1]`) scoped per Hermes session so the model can correlate entities across files and turns without ever seeing raw values.
-  - Uses Hermes's suspend-aware `deadline_clock()` for idle expiry (15 minutes by default) and automatically wipes mappings on `on_session_end`, `on_session_reset`, and `on_session_delete`.
+  - Uses Hermes's suspend-aware `deadline_clock()` for idle expiry (15 minutes by default) and automatically wipes mappings on `on_session_finalize`, `on_session_reset`, and `on_session_delete`.
 - **Selective Rehydration (Level B — Opt-In, Default Off)**
   - When `rehydrate_enabled: true`, `tool_request` middleware swaps `[ALIAS_N]` tokens back to raw values **only** for tools explicitly listed in `rehydrate_allowlist`.
   - Fails closed via `pre_tool_call` if an alias expired/is unknown or if an active alias is passed to a non-allow-listed tool.

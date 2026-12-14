@@ -1,5 +1,5 @@
 name: hush
-version: "0.1.1"
+version: "0.1.2"
 description: "Local privacy firewall, memory-only alias sessions, opt-in rehydration, and batch PII/secret auditor for Hermes."
 author: "branttorious"
 license: "MIT"
@@ -21,7 +21,7 @@ provides_hooks:
   - pre_tool_call
   - transform_terminal_output
   - transform_tool_result
-  - on_session_end
+  - on_session_finalize
   - on_session_reset
   - on_session_delete
 provides_middleware:

@@ -10,7 +10,7 @@ Implements:
   conversation history.
 - `tool_request` middleware & `pre_tool_call` hook: opt-in Level B allow-listed
   alias rehydration with fail-closed checks on stale/unknown tokens.
-- Session cleanup hooks (`on_session_end`, `on_session_reset`, `on_session_delete`).
+- Session cleanup hooks (`on_session_finalize`, `on_session_reset`, `on_session_delete`).
 """
 
 from __future__ import annotations

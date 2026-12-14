@@ -2,7 +2,7 @@
 
 Registers:
 - Firewall hooks (`pre_llm_call`, `pre_tool_call`, `transform_terminal_output`,
-  `transform_tool_result`, `on_session_end`, `on_session_reset`, `on_session_delete`)
+  `transform_tool_result`, `on_session_finalize`, `on_session_reset`, `on_session_delete`)
 - Firewall middleware (`llm_request`, `tool_request`)
 - Batch & diagnostic tools (`hush_audit`, `hush_scan_text`, `hush_session`)
 """
@@ -302,7 +302,7 @@ def register(ctx: Any) -> HushFirewall:
     ctx.register_hook("pre_tool_call", firewall.on_pre_tool_call)
     ctx.register_hook("transform_terminal_output", firewall.on_transform_terminal_output)
     ctx.register_hook("transform_tool_result", firewall.on_transform_tool_result)
-    ctx.register_hook("on_session_end", firewall.on_session_cleanup)
+    ctx.register_hook("on_session_finalize", firewall.on_session_cleanup)
     ctx.register_hook("on_session_reset", firewall.on_session_cleanup)
     ctx.register_hook("on_session_delete", firewall.on_session_cleanup)
 

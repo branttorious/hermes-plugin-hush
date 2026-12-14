@@ -220,7 +220,7 @@ class TestFirewall(unittest.TestCase):
                 "pre_tool_call",
                 "transform_terminal_output",
                 "transform_tool_result",
-                "on_session_end",
+                "on_session_finalize",
                 "on_session_reset",
                 "on_session_delete",
             },
