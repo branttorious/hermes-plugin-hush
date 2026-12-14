@@ -34,94 +34,167 @@ All detection, masking, and aliasing run **strictly locally** with **zero third-
 
 ## Architecture
 
-All scanning, masking, and alias management run **inside your local Hermes process** before outbound requests reach a model provider and before tool output is returned to the model:
+All scanning, masking, and alias management run **inside your local Hermes process** before outbound requests reach a model provider and before tool output is returned to the model.
+
+### High-Level Overview
 
 ```mermaid
-flowchart TB
-    subgraph LOCAL["Local Machine — Hermes Agent + Hush Privacy Firewall"]
-        direction TB
-
-        USER["User Prompt"]
-        PRE_LLM["Hook: pre_llm_call
-        RuleDetector + Active Profile"]
-        BLOCK_PROMPT["BLOCKED Locally
-        Counts & rules only · zero raw values"]
-        LLM_MW["Middleware: llm_request
-        Scrubs user & tool messages
-        Optional localhost bypass"]
-
-        subgraph MEMORY["Memory-Only AliasSession (Never Written to Disk)"]
-            ALIAS["Deterministic Session Map
-            raw value ↔ [EMAIL_1] · [SECRET_1] · [CARD_1]"]
-            LIFECYCLE["Auto-Wipe Triggers
-            on_session_finalize · on_session_reset
-            on_session_delete · 15m idle TTL"]
-            LIFECYCLE -.->|"wipes mappings"| ALIAS
-        end
-
-        subgraph LEVEL_B["Level B — Opt-In Rehydration & Guardrails"]
-            TOOL_MW["Middleware: tool_request
-            Allow-listed tools only (e.g. write_file)"]
-            PRE_TOOL["Hook: pre_tool_call
-            Fail-Closed Security Gate"]
-            BLOCK_TOOL["BLOCKED Locally
-            Disallowed tool or expired alias"]
-        end
-
-        subgraph TOOLS["Local Tools & Terminal"]
-            RUN_TOOL["Built-in / MCP / Terminal Tools"]
-            TRANSFORM["Hooks: transform_terminal_output
-            & transform_tool_result"]
-        end
-
-        subgraph UTILS["Direct Hush Tools (Secret-Free Reports)"]
-            HUSH_TOOLS["hush_audit · hush_scan_text · hush_session"]
-        end
-
-        USER --> PRE_LLM
-        PRE_LLM -->|"prompt_policy: block (default)"| BLOCK_PROMPT
-        PRE_LLM -->|"prompt_policy: redact"| LLM_MW
-        PRE_LLM <--> ALIAS
-        LLM_MW <--> ALIAS
-
-        TOOL_MW <-->|"rehydrates if allow-listed"| ALIAS
-        TOOL_MW --> PRE_TOOL
-        PRE_TOOL -->|"disallowed tool or expired alias"| BLOCK_TOOL
-        PRE_TOOL -->|"clean / rehydrated args"| RUN_TOOL
-
-        RUN_TOOL -->|"raw stdout / file contents"| TRANSFORM
-        TRANSFORM <-->|"masks with aliases (Level A)"| ALIAS
-        HUSH_TOOLS <--> ALIAS
+flowchart LR
+    subgraph LOCAL["Local Machine (Trusted)"]
+        direction LR
+        USER["User & Local Workspace
+        Files · Terminal · Tools"]
+        HUSH["Hush Privacy Firewall
+        RuleDetector + Memory-Only AliasSession"]
+        USER <-->|"Raw data stays local"| HUSH
     end
 
     LLM(["External LLM Provider
     Sees ONLY [EMAIL_1], [SECRET_1], [CARD_1]"])
 
-    LLM_MW -->|"Redacted messages only"| LLM
-    TRANSFORM -->|"Redacted tool results"| LLM
-    LLM -->|"Tool call using placeholders"| TOOL_MW
+    HUSH -->|"Redacted prompts & tool results"| LLM
+    LLM -->|"Replies & placeholder tool calls"| HUSH
 
     classDef local fill:#0f172a,stroke:#475569,color:#f8fafc
-    classDef hook fill:#1e293b,stroke:#38bdf8,color:#f8fafc
-    classDef memory fill:#064e3b,stroke:#10b981,color:#ecfdf5
-    classDef block fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+    classDef hush fill:#1e293b,stroke:#38bdf8,color:#f8fafc
     classDef llm fill:#422006,stroke:#f59e0b,color:#fffbeb
-    classDef util fill:#1e1b4b,stroke:#818cf8,color:#eef2ff
 
-    class USER,RUN_TOOL local
-    class PRE_LLM,LLM_MW,TOOL_MW,PRE_TOOL,TRANSFORM hook
-    class ALIAS,LIFECYCLE memory
-    class BLOCK_PROMPT,BLOCK_TOOL block
+    class USER local
+    class HUSH hush
     class LLM llm
-    class HUSH_TOOLS util
 ```
 
-### How the Trust Boundary Works
+---
 
-1. **Outbound Prompts (`pre_llm_call` → `llm_request`):** Every user prompt is scanned locally with `RuleDetector` (`hush/rules.json`, Luhn card checks, SSN validation, custom terms). Under the default `block` policy, sensitive prompts stop before any network call. Under `redact`, values are swapped for consistent placeholders before reaching the provider.
-2. **Inbound Tool & Terminal Output (`transform_terminal_output` / `transform_tool_result`):** Raw file contents, logs, and command outputs are masked locally with the session's `AliasSession` before entering conversation history, letting the model correlate `[EMAIL_1]` across files without seeing raw data.
-3. **Selective Rehydration & Exfiltration Guard (`tool_request` → `pre_tool_call`):** Disabled by default. When enabled, only tools explicitly named in `rehydrate_allowlist` receive raw values; disallowed tools (such as `terminal`) are blocked from receiving active aliases, and allow-listed tools fail closed if an alias has expired or been cleared.
-4. **Zero Persistence:** Alias tables live strictly in RAM, expire via Hermes's suspend-aware `deadline_clock()`, and are wiped automatically on `on_session_finalize`, `on_session_reset`, `on_session_delete`, or `hush_session clear`.
+### Granular Policy Flows
+
+#### 1. Outbound User Prompt Policies (`pre_llm_call` → `llm_request`)
+
+Controls what happens when `RuleDetector` detects PII or secrets in a user message (`prompt_policy`):
+
+```mermaid
+flowchart LR
+    PROMPT["User Prompt"] --> SCAN["pre_llm_call
+    RuleDetector + Profile"]
+    SCAN -->|"No findings"| PASS["Send to LLM"]
+    SCAN -->|"block (default)"| BLK["BLOCKED Locally
+    Counts & rules only · zero raw values"]
+    SCAN -->|"redact"| RES["Reserve Aliases in RAM
+    + Inject Placeholder Hint"]
+    RES --> MW["llm_request Middleware
+    Scrubs messages (optional localhost bypass)"]
+    MW --> LLM(["External LLM
+    Sees [EMAIL_1], [SECRET_1]"])
+    SCAN -->|"audit"| LOG["Log Local Warning"] --> PASS
+    SCAN -->|"off"| PASS
+
+    classDef neutral fill:#0f172a,stroke:#475569,color:#f8fafc
+    classDef hook fill:#1e293b,stroke:#38bdf8,color:#f8fafc
+    classDef mem fill:#064e3b,stroke:#10b981,color:#ecfdf5
+    classDef blk fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+    classDef llm fill:#422006,stroke:#f59e0b,color:#fffbeb
+
+    class PROMPT,PASS,LOG neutral
+    class SCAN,MW hook
+    class RES mem
+    class BLK blk
+    class LLM llm
+```
+
+#### 2. Inbound Tool & Terminal Output Policies — Level A (`transform_terminal_output` / `transform_tool_result`)
+
+Controls how raw file reads, logs, and command outputs are handled before entering model context (`tool_output_policy`). Hush's own tools (`hush_audit`, `hush_scan_text`, `hush_session`) return secret-free reports directly and are never double-scrubbed.
+
+```mermaid
+flowchart LR
+    RAW["Raw Terminal / Tool Output"] --> HOOK["transform_terminal_output
+    & transform_tool_result"]
+    HOOK -->|"No findings"| CLEAN["Return Output to Model"]
+    HOOK -->|"redact (default)"| MASK["Mask with AliasSession
+    raw ↔ [EMAIL_1], [SECRET_1]
+    + Redaction Footer"]
+    MASK --> MODEL(["Model Sees Consistent
+    Session Placeholders"])
+    HOOK -->|"block"| WITHHOLD["Withhold Output
+    [hush: withheld ... findings]"]
+    HOOK -->|"audit"| WARN["Log Local Warning"] --> CLEAN
+    HOOK -->|"off"| CLEAN
+
+    classDef neutral fill:#0f172a,stroke:#475569,color:#f8fafc
+    classDef hook fill:#1e293b,stroke:#38bdf8,color:#f8fafc
+    classDef mem fill:#064e3b,stroke:#10b981,color:#ecfdf5
+    classDef blk fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+    classDef llm fill:#422006,stroke:#f59e0b,color:#fffbeb
+
+    class RAW,CLEAN,WARN neutral
+    class HOOK hook
+    class MASK mem
+    class WITHHOLD blk
+    class MODEL llm
+```
+
+#### 3. Selective Rehydration & Exfiltration Guard — Level B (`tool_request` → `pre_tool_call`)
+
+Disabled by default (`rehydrate_enabled: false`). When enabled, only tools explicitly named in `rehydrate_allowlist` receive raw values; everything else fails closed.
+
+```mermaid
+flowchart LR
+    CALL["LLM Tool Call
+    Args contain [EMAIL_1]"] --> ALLOW{"Tool in
+    rehydrate_allowlist?"}
+
+    ALLOW -->|"Yes (e.g. write_file)"| MW["tool_request Middleware
+    Lookup in AliasSession"]
+    MW -->|"All tokens active"| REHYD["Swap [EMAIL_1] → Raw Value"] --> GATE_OK["pre_tool_call Gate
+    Verified Clean"] --> EXEC["Execute Local Tool
+    Real value on disk"]
+    MW -->|"Expired or unknown token"| UNTOUCHED["Leave Args Untouched"] --> BLK_EXP["pre_tool_call: BLOCKED
+    Never writes literal [EMAIL_1]"]
+
+    ALLOW -->|"No (e.g. terminal)"| CHECK{"block_alias_in_
+    disallowed_tools?"}
+    CHECK -->|"true (default)"| BLK_EXFIL["pre_tool_call: BLOCKED
+    Exfiltration Guard"]
+    CHECK -->|"false"| EXEC_LIT["Execute with Literal Token"]
+
+    classDef neutral fill:#0f172a,stroke:#475569,color:#f8fafc
+    classDef hook fill:#1e293b,stroke:#38bdf8,color:#f8fafc
+    classDef mem fill:#064e3b,stroke:#10b981,color:#ecfdf5
+    classDef blk fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+
+    class CALL,EXEC,EXEC_LIT,UNTOUCHED neutral
+    class ALLOW,CHECK,MW,GATE_OK hook
+    class REHYD mem
+    class BLK_EXP,BLK_EXFIL blk
+```
+
+#### 4. Memory-Only Session Lifecycle & Fail-Closed Guarantees
+
+```mermaid
+flowchart LR
+    SEED["Detected Sensitive Value"] --> RAM["In-Memory AliasSession
+    Scoped per session_id
+    Never written to disk"]
+    RAM --> CORR["Exact-Identity Correlation
+    Same value → same [EMAIL_1]
+    across files & turns"]
+
+    WIPE["Auto-Wipe Triggers
+    on_session_finalize · on_session_reset
+    on_session_delete · 15m idle TTL
+    hush_session clear"] -->|"Zeroes mappings"| RAM
+
+    classDef neutral fill:#0f172a,stroke:#475569,color:#f8fafc
+    classDef mem fill:#064e3b,stroke:#10b981,color:#ecfdf5
+    classDef blk fill:#7f1d1d,stroke:#ef4444,color:#fef2f2
+
+    class SEED,CORR neutral
+    class RAM mem
+    class WIPE blk
+```
+
+- **Fail closed on errors (`fail_closed_on_error: true`):** If the local scanner ever raises an unexpected error, Hush blocks prompts and withholds tool/outbound output rather than leaking raw text.
+- **Suspend-aware idle TTL:** Uses Hermes's `deadline_clock()` so idle timers expire accurately even across laptop sleep/suspend.
 
 ---
 
