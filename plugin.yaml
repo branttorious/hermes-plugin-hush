@@ -1,0 +1,78 @@
+name: hush
+version: "0.1.0"
+description: "Local privacy firewall, memory-only alias sessions, opt-in rehydration, and batch PII/secret auditor for Hermes."
+provides_tools:
+  - hush_audit
+  - hush_scan_text
+  - hush_session
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - transform_terminal_output
+  - transform_tool_result
+  - on_session_end
+  - on_session_reset
+  - on_session_delete
+provides_middleware:
+  - llm_request
+  - tool_request
+config_schema:
+  prompt_policy:
+    type: str
+    choices: [block, redact, audit, off]
+    default: block
+    label: "User prompt policy"
+    description: "Action when sensitive data is detected in a user prompt before sending to an LLM."
+  tool_output_policy:
+    type: str
+    choices: [redact, block, audit, off]
+    default: redact
+    label: "Tool output policy"
+    description: "Action when sensitive data is detected in terminal or tool results."
+  profile:
+    type: str
+    choices: [ai_prompts, secrets_only, strict, support_tickets, public_sharing]
+    default: ai_prompts
+    label: "Detection profile"
+    description: "Category set scanned by the firewall and batch auditor."
+  ssn_policy:
+    type: str
+    choices: [conservative, possible]
+    default: conservative
+    label: "SSN detection policy"
+    description: "Conservative requires formatting or labels; possible flags unlabeled 9-digit numbers."
+  alias_idle_minutes:
+    type: int
+    default: 15
+    label: "Alias session idle timeout (minutes)"
+    description: "Wipe in-memory alias mappings after this many idle minutes."
+  rehydrate_enabled:
+    type: bool
+    default: false
+    label: "Enable selective alias rehydration (Level B)"
+    description: "Swap [ALIAS_N] placeholders back to raw values for allow-listed local tools only."
+  rehydrate_allowlist:
+    type: list
+    default: []
+    label: "Rehydration tool allow-list"
+    description: "Exact tool names allowed to receive rehydrated values. Keep shell/network tools out."
+  block_alias_in_disallowed_tools:
+    type: bool
+    default: true
+    label: "Block aliases in non-allow-listed tools"
+    description: "When Level B rehydration is on, block active alias tokens passed to tools outside rehydrate_allowlist."
+  custom_terms:
+    type: list
+    default: []
+    label: "Custom sensitive terms"
+    description: "List of {term, label, case_sensitive} objects treated as custom sensitive values."
+  fail_closed_on_error:
+    type: bool
+    default: true
+    label: "Fail closed on scanner errors"
+    description: "Block or withhold output instead of passing raw text if the scanner raises an error."
+  local_provider_bypass:
+    type: bool
+    default: false
+    label: "Bypass redaction for localhost providers"
+    description: "Skip outbound llm_request scrubbing when base_url targets localhost/127.0.0.1/::1."

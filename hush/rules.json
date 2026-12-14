@@ -1,0 +1,115 @@
+[
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN RSA PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END RSA PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN EC PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END EC PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN DSA PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END DSA PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN OPENSSH PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END OPENSSH PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "-{5}BEGIN ENCRYPTED PRIVATE KEY-{5}\\r?\\n[A-Za-z0-9+/=\\r\\n]{16,16384}\\r?\\n-{5}END ENCRYPTED PRIVATE KEY-{5}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "privateKey"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "\\b(?:[pP][oO][sS][tT][gG][rR][eE][sS](?:[qQ][lL])?|[mM][yY][sS][qQ][lL]|[mM][oO][nN][gG][oO][dD][bB](?:\\+[sS][rR][vV])?|[rR][eE][dD][iI][sS]|[rR][eE][dD][iI][sS][sS])://([^ \\t\\r\\n/@:?#\"'<>]*:[^ \\t\\r\\n/@?#\"'<>]+)@[A-Za-z0-9\\[]",
+    "capture": 1,
+    "boundary": "[\\r\\n]",
+    "reason": "connection"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "\\b(?:[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN]|[pP][rR][oO][xX][yY]-[aA][uU][tT][hH][oO][rR][iI][zZ][aA][tT][iI][oO][nN])[ \\t]*:[ \\t]*[bB][eE][aA][rR][eE][rR][ \\t]+([A-Za-z0-9._~+/-]{8,4096}={0,2})",
+    "capture": 1,
+    "boundary": "[A-Za-z0-9._~+/=-]",
+    "reason": "authorization"
+  },
+  {
+    "kind": "SECRET",
+    "pattern": "ghp_[A-Za-z0-9]{36}",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "token"
+  },
+  {
+    "kind": "EMAIL",
+    "pattern": "[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "format"
+  },
+  {
+    "kind": "SSN",
+    "pattern": "\\b[0-9]{3}-[0-9]{2}-[0-9]{4}\\b",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "ssn"
+  },
+  {
+    "kind": "CARD",
+    "pattern": "\\b(?:[0-9]{13,19}|[0-9]{4}(?:[ -][0-9]{4}){3}|[0-9]{4}[ -][0-9]{6}[ -][0-9]{5})\\b",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "checksum"
+  },
+  {
+    "kind": "PHONE",
+    "pattern": "(?:\\+1[ .-]?)?(?:\\([2-9][0-9]{2}\\)[ .-]?|\\b[2-9][0-9]{2}[ .-])[2-9][0-9]{2}[ .-][0-9]{4}\\b",
+    "capture": 0,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "format"
+  },
+  {
+    "kind": "PHONE",
+    "pattern": "\\b(?:[pP][hH][oO][nN][eE]|[tT][eE][lL]|[mM][oO][bB][iI][lL][eE])[ \\t]*[:=][ \\t]*((?:\\+?1)?[2-9][0-9]{2}[2-9][0-9]{6})",
+    "capture": 1,
+    "boundary": "[A-Za-z0-9_+]",
+    "reason": "phoneContext"
+  },
+  {
+    "kind": "SSN",
+    "pattern": "\\b(?:[sS][sS][nN]|[sS][oO][cC][iI][aA][lL] [sS][eE][cC][uU][rR][iI][tT][yY] [nN][uU][mM][bB][eE][rR])[ \\t]*[:=][ \\t]*([0-9]{9})",
+    "capture": 1,
+    "boundary": "[A-Za-z0-9_]",
+    "reason": "ssnContext"
+  },
+  {
+    "kind": "SSN",
+    "pattern": "[0-9]{9}",
+    "capture": 0,
+    "boundary": "[\\p{L}\\p{N}\\p{M}_]",
+    "reason": "ssnPossible",
+    "policy": "possible"
+  }
+]

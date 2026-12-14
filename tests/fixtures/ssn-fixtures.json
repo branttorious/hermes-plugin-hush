@@ -1,0 +1,230 @@
+[
+  {
+    "name": "unlabeled compact",
+    "text": "271845639",
+    "gold": [[0, 9]],
+    "conservative": [],
+    "possible": [[0, 9]]
+  },
+  {
+    "name": "prose candidate",
+    "text": "Value 384726195 for review.",
+    "gold": [[6, 15]],
+    "conservative": [],
+    "possible": [[6, 15]]
+  },
+  {
+    "name": "compact label",
+    "text": "ssn: 271845639",
+    "gold": [[5, 14]],
+    "conservative": [[5, 14]],
+    "possible": [[5, 14]]
+  },
+  {
+    "name": "long uppercase label",
+    "text": "SOCIAL SECURITY NUMBER = 384726195",
+    "gold": [[25, 34]],
+    "conservative": [[25, 34]],
+    "possible": [[25, 34]]
+  },
+  {
+    "name": "hyphenated label",
+    "text": "SSN: 271-84-5639",
+    "gold": [[5, 16]],
+    "conservative": [[5, 16]],
+    "possible": [[5, 16]]
+  },
+  {
+    "name": "unlabeled hyphenated",
+    "text": "271-84-5639",
+    "gold": [[0, 11]],
+    "conservative": [[0, 11]],
+    "possible": [[0, 11]]
+  },
+  {
+    "name": "punctuation",
+    "text": "(271845639), [384726195];",
+    "gold": [
+      [1, 10],
+      [14, 23]
+    ],
+    "conservative": [],
+    "possible": [
+      [1, 10],
+      [14, 23]
+    ]
+  },
+  {
+    "name": "unicode offsets",
+    "text": "🔒 Zoë é: 271845639",
+    "gold": [[11, 20]],
+    "conservative": [],
+    "possible": [[11, 20]]
+  },
+  {
+    "name": "repeated values",
+    "text": "271845639 / 271845639",
+    "gold": [
+      [0, 9],
+      [12, 21]
+    ],
+    "conservative": [],
+    "possible": [
+      [0, 9],
+      [12, 21]
+    ]
+  },
+  {
+    "name": "label without separator",
+    "text": "SSN 271845639",
+    "gold": [[4, 13]],
+    "conservative": [],
+    "possible": [[4, 13]]
+  },
+  {
+    "name": "line separated label",
+    "text": "SSN:\n271845639",
+    "gold": [[5, 14]],
+    "conservative": [],
+    "possible": [[5, 14]]
+  },
+  {
+    "name": "zero area",
+    "text": "000845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "666 area",
+    "text": "666845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "900 area",
+    "text": "900845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "999 area",
+    "text": "999845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "zero group",
+    "text": "271005639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "zero serial",
+    "text": "271840000",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "invalid labeled groups",
+    "text": "SSN: 000845639; ssn=271005639; 271-84-0000",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "order id",
+    "text": "Order: 271845639",
+    "gold": [],
+    "conservative": [],
+    "possible": [[7, 16]]
+  },
+  {
+    "name": "ticket id",
+    "text": "Ticket #384726195",
+    "gold": [],
+    "conservative": [],
+    "possible": [[8, 17]]
+  },
+  {
+    "name": "account id",
+    "text": "Account: 482716395",
+    "gold": [],
+    "conservative": [],
+    "possible": [[9, 18]]
+  },
+  {
+    "name": "longer numeric identifiers",
+    "text": "1271845639 2718456390 12718456390",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "ascii identifier boundaries",
+    "text": "x271845639 271845639z _271845639 271845639_",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "unicode identifier boundaries",
+    "text": "é271845639 271845639界 271845639́ ١271845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "full width digits",
+    "text": "２７１８４５６３９",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "email overlap",
+    "text": "271845639@example.test",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "bearer overlap",
+    "text": "Authorization: Bearer 271845639",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "connection overlap",
+    "text": "postgres://user:271845639@localhost/db",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  },
+  {
+    "name": "mixed labeled and unlabeled",
+    "text": "ssn=271845639 / 384726195",
+    "gold": [
+      [4, 13],
+      [16, 25]
+    ],
+    "conservative": [[4, 13]],
+    "possible": [
+      [4, 13],
+      [16, 25]
+    ]
+  },
+  {
+    "name": "astral identifier boundaries",
+    "text": "𐐀271845639 271845639𐐀 𝟎271845639 271845639𝟎",
+    "gold": [],
+    "conservative": [],
+    "possible": []
+  }
+]

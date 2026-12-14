@@ -1,0 +1,522 @@
+[
+  {
+    "name": "ordinary text",
+    "text": "Tomorrow's meeting is at 10:30. Bring the notes.",
+    "kinds": []
+  },
+  {
+    "name": "email repeats",
+    "text": "a@example.com and a@example.com; b@example.org",
+    "kinds": ["EMAIL", "EMAIL", "EMAIL"],
+    "masked": "[EMAIL_1] and [EMAIL_1]; [EMAIL_2]"
+  },
+  {
+    "name": "unicode prefix",
+    "text": "🔒 Zoë: jane@example.com",
+    "kinds": ["EMAIL"],
+    "masked": "🔒 Zoë: [EMAIL_1]"
+  },
+  {
+    "name": "US formats",
+    "text": "(415) 555-0123 / +1 212-555-0199 / 123-45-6789",
+    "kinds": ["PHONE", "PHONE", "SSN"],
+    "masked": "[PHONE_1] / [PHONE_2] / [SSN_1]"
+  },
+  {
+    "name": "SSN exclusions",
+    "text": "000-12-1234 666-12-1234 999-12-1234 123-00-1234 123-12-0000",
+    "kinds": []
+  },
+  {
+    "name": "Luhn candidates",
+    "text": "4111 1111 1111 1111, 5555-5555-5555-4444",
+    "kinds": ["CARD", "CARD"],
+    "masked": "[CARD_1], [CARD_2]"
+  },
+  {
+    "name": "invalid cards",
+    "text": "4111 1111 1111 1112 / 0000000000000000 / 12345678901234567890",
+    "kinds": []
+  },
+  {
+    "name": "email wins overlap",
+    "text": "415-555-0123@example.com",
+    "kinds": ["EMAIL"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "preserve layout",
+    "text": "Email:\n\ta@example.com\r\nThanks!",
+    "kinds": ["EMAIL"],
+    "masked": "Email:\n\t[EMAIL_1]\r\nThanks!"
+  },
+  {
+    "name": "compact parentheses phone",
+    "text": "Call (415)555-0123.",
+    "kinds": ["PHONE"],
+    "masked": "Call [PHONE_1]."
+  },
+  {
+    "name": "Amex grouping",
+    "text": "Test: 3782 822463 10005.",
+    "kinds": ["CARD"],
+    "masked": "Test: [CARD_1]."
+  },
+  {
+    "name": "ASCII word boundaries agree across runtimes",
+    "text": "é123-45-6789",
+    "kinds": ["SSN"],
+    "masked": "é[SSN_1]"
+  },
+  {
+    "name": "classic token repeats with Unicode",
+    "text": "🔒 Zoë: ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3 / ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3",
+    "kinds": ["SECRET", "SECRET"],
+    "values": [
+      "ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3",
+      "ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3"
+    ],
+    "masked": "🔒 Zoë: [SECRET_1] / [SECRET_1]",
+    "spans": [
+      [8, 48],
+      [51, 91]
+    ]
+  },
+  {
+    "name": "token length and boundaries",
+    "text": "xghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3 ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3x ghp_short ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff 550e8400-e29b-41d4-a716-446655440000",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "Bearer preserves header and line breaks",
+    "text": "Authorization: Bearer synthetic-token_123==\r\nproxy-authorization: bearer synthetic-token_123==",
+    "kinds": ["SECRET", "SECRET"],
+    "values": ["synthetic-token_123==", "synthetic-token_123=="],
+    "masked": "Authorization: Bearer [SECRET_1]\r\nproxy-authorization: bearer [SECRET_1]",
+    "spans": [
+      [22, 43],
+      [73, 94]
+    ]
+  },
+  {
+    "name": "authorization context required",
+    "text": "Bearer synthetic-token_123\nAuthorization: Basic dXNlcjpwYXNz\nAuthorization: Bearer short\nAuthorization:\nBearer synthetic-token_123",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "authorization wins contained card",
+    "text": "Authorization: Bearer 4111111111111111",
+    "kinds": ["SECRET"],
+    "values": ["4111111111111111"],
+    "masked": "Authorization: Bearer [SECRET_1]",
+    "spans": [[22, 38]]
+  },
+  {
+    "name": "multiline PRIVATE KEY",
+    "text": "before\n-----BEGIN PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 97]]
+  },
+  {
+    "name": "multiline RSA PRIVATE KEY",
+    "text": "before\n-----BEGIN RSA PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END RSA PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN RSA PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END RSA PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 105]]
+  },
+  {
+    "name": "multiline EC PRIVATE KEY",
+    "text": "before\n-----BEGIN EC PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END EC PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN EC PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END EC PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 103]]
+  },
+  {
+    "name": "multiline DSA PRIVATE KEY",
+    "text": "before\n-----BEGIN DSA PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END DSA PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN DSA PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END DSA PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 105]]
+  },
+  {
+    "name": "multiline OPENSSH PRIVATE KEY",
+    "text": "before\n-----BEGIN OPENSSH PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END OPENSSH PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN OPENSSH PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END OPENSSH PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 113]]
+  },
+  {
+    "name": "multiline ENCRYPTED PRIVATE KEY",
+    "text": "before\n-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END ENCRYPTED PRIVATE KEY-----\nafter",
+    "kinds": ["SECRET"],
+    "values": [
+      "-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nYWJjZGVmZ2hpamts\r\nbW5vcHFyc3R1dnd4\r\n-----END ENCRYPTED PRIVATE KEY-----"
+    ],
+    "masked": "before\n[SECRET_1]\nafter",
+    "spans": [[7, 117]]
+  },
+  {
+    "name": "key markers must agree",
+    "text": "-----BEGIN RSA PRIVATE KEY-----\nYWJjZGVmZ2hpamts\n-----END EC PRIVATE KEY-----",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "public keys not secrets",
+    "text": "-----BEGIN PUBLIC KEY-----\nYWJjZGVmZ2hpamts\n-----END PUBLIC KEY-----",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "database URL masks complete userinfo",
+    "text": "🔑 postgres://alice:p%40ss@db.example.test:5432/support?sslmode=require\nredis://:local-pass@localhost:6379",
+    "kinds": ["SECRET", "SECRET"],
+    "values": ["alice:p%40ss", ":local-pass"],
+    "masked": "🔑 postgres://[SECRET_1]@db.example.test:5432/support?sslmode=require\nredis://[SECRET_2]@localhost:6379",
+    "spans": [
+      [14, 26],
+      [80, 91]
+    ]
+  },
+  {
+    "name": "database URL wins token overlap",
+    "text": "mongodb+srv://user:ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3@cluster.example.test/db",
+    "kinds": ["SECRET"],
+    "values": ["user:ghp_aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3aB3"],
+    "masked": "mongodb+srv://[SECRET_1]@cluster.example.test/db",
+    "spans": [[14, 59]]
+  },
+  {
+    "name": "ordinary URLs and identifiers",
+    "text": "https://example.test/path?q=123456789 postgres://localhost/db mysql://user@localhost/db Order: 4155550123 SSN: 000123456 Employee: 123456789 Date: 2024-02-29",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "compact labeled personal identifiers",
+    "text": "Phone: 4155550123; TEL=+12125550199; SSN: 123456789; Social Security Number=234567890",
+    "kinds": ["PHONE", "PHONE", "SSN", "SSN"],
+    "values": ["4155550123", "+12125550199", "123456789", "234567890"],
+    "masked": "Phone: [PHONE_1]; TEL=[PHONE_2]; SSN: [SSN_1]; Social Security Number=[SSN_2]",
+    "spans": [
+      [7, 17],
+      [23, 35],
+      [42, 51],
+      [76, 85]
+    ]
+  },
+  {
+    "name": "label and numeric boundary negatives",
+    "text": "microphone: 4155550123 Phone: 41555501234 SSN: 1234567890 SSN: 666123456 SSN: 123001234 SSN: 123120000 tel: 1155550123",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "no numeric suffix in longer identifiers",
+    "text": "x(415)555-0123 99123-45-6789 14111 1111 1111 1111",
+    "kinds": [],
+    "values": [],
+    "spans": []
+  },
+  {
+    "name": "email boundary: paired single",
+    "text": "`alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[1, 18]],
+    "values": ["alex@example.test"],
+    "masked": "`[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: paired double",
+    "text": "``alex@example.test``",
+    "kinds": ["EMAIL"],
+    "spans": [[2, 19]],
+    "values": ["alex@example.test"],
+    "masked": "``[EMAIL_1]``"
+  },
+  {
+    "name": "email boundary: paired triple",
+    "text": "```alex@example.test```",
+    "kinds": ["EMAIL"],
+    "spans": [[3, 20]],
+    "values": ["alex@example.test"],
+    "masked": "```[EMAIL_1]```"
+  },
+  {
+    "name": "email boundary: unmatched opening",
+    "text": "`alex@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 18]],
+    "values": ["`alex@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: unmatched closing",
+    "text": "alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 17]],
+    "values": ["alex@example.test"],
+    "masked": "[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: unmatched multiple opening",
+    "text": "``alex@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 19]],
+    "values": ["``alex@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: unequal runs",
+    "text": "``alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 19]],
+    "values": ["``alex@example.test"],
+    "masked": "[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: unequal longer closing",
+    "text": "`alex@example.test``",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 18]],
+    "values": ["`alex@example.test"],
+    "masked": "[EMAIL_1]``"
+  },
+  {
+    "name": "email boundary: internal bare ticks",
+    "text": "al`ex`@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 19]],
+    "values": ["al`ex`@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: internal single tick",
+    "text": "al`ex@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 18]],
+    "values": ["al`ex@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: double span with literal tick",
+    "text": "``al`ex@example.test``",
+    "kinds": ["EMAIL"],
+    "spans": [[2, 20]],
+    "values": ["al`ex@example.test"],
+    "masked": "``[EMAIL_1]``"
+  },
+  {
+    "name": "email boundary: double span with literal tick pair",
+    "text": "``al`ex`@example.test``",
+    "kinds": ["EMAIL"],
+    "spans": [[2, 21]],
+    "values": ["al`ex`@example.test"],
+    "masked": "``[EMAIL_1]``"
+  },
+  {
+    "name": "email boundary: local part ending in tick",
+    "text": "alex`@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 18]],
+    "values": ["alex`@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: single span with spaces",
+    "text": "` alex@example.test `",
+    "kinds": ["EMAIL"],
+    "spans": [[2, 19]],
+    "values": ["alex@example.test"],
+    "masked": "` [EMAIL_1] `"
+  },
+  {
+    "name": "email boundary: table spaced",
+    "text": "| Email |\r\n| --- |\r\n| `alex@example.test` |",
+    "kinds": ["EMAIL"],
+    "spans": [[23, 40]],
+    "values": ["alex@example.test"],
+    "masked": "| Email |\r\n| --- |\r\n| `[EMAIL_1]` |"
+  },
+  {
+    "name": "email boundary: table tight",
+    "text": "|`alex@example.test`|``alex@example.test``|",
+    "kinds": ["EMAIL", "EMAIL"],
+    "spans": [
+      [2, 19],
+      [23, 40]
+    ],
+    "values": ["alex@example.test", "alex@example.test"],
+    "masked": "|`[EMAIL_1]`|``[EMAIL_1]``|"
+  },
+  {
+    "name": "email boundary: adjacent prose",
+    "text": "label`alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[6, 23]],
+    "values": ["alex@example.test"],
+    "masked": "label`[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: consecutive spans",
+    "text": "`alex@example.test`/`alex@example.test`",
+    "kinds": ["EMAIL", "EMAIL"],
+    "spans": [
+      [1, 18],
+      [21, 38]
+    ],
+    "values": ["alex@example.test", "alex@example.test"],
+    "masked": "`[EMAIL_1]`/`[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: punctuation surrounding span",
+    "text": "(<`alex@example.test`>),",
+    "kinds": ["EMAIL"],
+    "spans": [[3, 20]],
+    "values": ["alex@example.test"],
+    "masked": "(<`[EMAIL_1]`>),"
+  },
+  {
+    "name": "email boundary: all supported local punctuation",
+    "text": "a.!#$%&'*+/=?^_`{|}~-z@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 35]],
+    "values": ["a.!#$%&'*+/=?^_`{|}~-z@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: leading pipe is email syntax",
+    "text": "|alex@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 18]],
+    "values": ["|alex@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: punctuation inside code",
+    "text": "``a.!#$%&'*+/=?^_`{|}~-z@example.test``",
+    "kinds": ["EMAIL"],
+    "spans": [[2, 37]],
+    "values": ["a.!#$%&'*+/=?^_`{|}~-z@example.test"],
+    "masked": "``[EMAIL_1]``"
+  },
+  {
+    "name": "email boundary: escaped opener",
+    "text": "\\`alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[1, 19]],
+    "values": ["`alex@example.test"],
+    "masked": "\\[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: even backslashes permit opener",
+    "text": "\\\\`alex@example.test`",
+    "kinds": ["EMAIL"],
+    "spans": [[3, 20]],
+    "values": ["alex@example.test"],
+    "masked": "\\\\`[EMAIL_1]`"
+  },
+  {
+    "name": "email boundary: backslash inside code does not escape closer",
+    "text": "`alex@example.test\\`",
+    "kinds": ["EMAIL"],
+    "spans": [[1, 18]],
+    "values": ["alex@example.test"],
+    "masked": "`[EMAIL_1]\\`"
+  },
+  {
+    "name": "email boundary: multiline code",
+    "text": "``\r\nalex@example.test\n``",
+    "kinds": ["EMAIL"],
+    "spans": [[4, 21]],
+    "values": ["alex@example.test"],
+    "masked": "``\r\n[EMAIL_1]\n``"
+  },
+  {
+    "name": "email boundary: unicode aliases and selection",
+    "text": "🔒 é 柳: alex@example.test / `alex@example.test` / ``alex@example.test`` / `bob@example.test`",
+    "kinds": ["EMAIL", "EMAIL", "EMAIL", "EMAIL"],
+    "spans": [
+      [9, 26],
+      [30, 47],
+      [53, 70],
+      [76, 92]
+    ],
+    "values": [
+      "alex@example.test",
+      "alex@example.test",
+      "alex@example.test",
+      "bob@example.test"
+    ],
+    "masked": "🔒 é 柳: [EMAIL_1] / `[EMAIL_1]` / ``[EMAIL_1]`` / `[EMAIL_2]`",
+    "selected": [1, 3],
+    "selectiveMasked": "🔒 é 柳: alex@example.test / `[EMAIL_1]` / ``alex@example.test`` / `[EMAIL_2]`"
+  },
+  {
+    "name": "email boundary: email beats phone and SSN overlaps",
+    "text": "`415-555-0123@example.test` / ``123456789@example.test``",
+    "kinds": ["EMAIL", "EMAIL"],
+    "spans": [
+      [1, 26],
+      [32, 54]
+    ],
+    "values": ["415-555-0123@example.test", "123456789@example.test"],
+    "masked": "`[EMAIL_1]` / ``[EMAIL_2]``"
+  },
+  {
+    "name": "email boundary: credential beats code email",
+    "text": "postgres://user:`alex@example.test`@db.test",
+    "kinds": ["SECRET"],
+    "spans": [[11, 21]],
+    "values": ["user:`alex"],
+    "masked": "postgres://[SECRET_1]@example.test`@db.test"
+  },
+  {
+    "name": "email boundary: no address inside pair",
+    "text": "`alex`@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 19]],
+    "values": ["`alex`@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: backtick-only local part",
+    "text": "`@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 14]],
+    "values": ["`@example.test"],
+    "masked": "[EMAIL_1]"
+  },
+  {
+    "name": "email boundary: multiple-backtick-only local part",
+    "text": "``@example.test",
+    "kinds": ["EMAIL"],
+    "spans": [[0, 15]],
+    "values": ["``@example.test"],
+    "masked": "[EMAIL_1]"
+  }
+]
