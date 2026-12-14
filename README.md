@@ -1,13 +1,9 @@
-<p align="center">
-  <img src="docs/images/banner.jpg" alt="hermes-plugin-hush — Local Privacy Firewall & Alias Sessions for Hermes Agent" width="100%" />
-</p>
+![hermes-plugin-hush — Local Privacy Firewall & Alias Sessions for Hermes Agent](docs/images/banner.jpg)
 
-<p align="center">
-  <a href="https://github.com/branttorious/hermes-plugin-hush/actions/workflows/ci.yml"><img src="https://github.com/branttorious/hermes-plugin-hush/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/Hermes%20Agent-Plugin-5865F2" alt="Hermes Agent Plugin" />
-  <img src="https://img.shields.io/badge/dependencies-zero-2ea44f" alt="Zero Dependencies" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-</p>
+[![CI](https://github.com/branttorious/hermes-plugin-hush/actions/workflows/ci.yml/badge.svg)](https://github.com/branttorious/hermes-plugin-hush/actions/workflows/ci.yml)
+![Hermes Agent Plugin](https://img.shields.io/badge/Hermes%20Agent-Plugin-5865F2)
+![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-2ea44f)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A local privacy firewall, memory-only alias-session manager, opt-in selective rehydration engine, and batch file/directory PII & secret auditor plugin for **Hermes Agent**, adapted from Hush.
 
@@ -203,37 +199,37 @@ flowchart LR
 ### 1. Prompt Firewall — Default `block` Policy
 Prompts containing detected secrets or PII are stopped **before reaching the LLM** without echoing any raw values.
 
-<p align="center"><img src="docs/images/01-prompt-block.png" alt="Prompt blocked before reaching the LLM" width="100%" /></p>
+![Prompt blocked before reaching the LLM](docs/images/01-prompt-block.png)
 
 ### 2. Tool & Terminal Scrubbing + Cross-File Alias Correlation (Level A)
 File reads and command outputs are masked locally with consistent session tokens (`[EMAIL_1]`, `[SECRET_1]`, `[CARD_1]`), so the model can accurately correlate entities across files without ever seeing the underlying values.
 
-<p align="center"><img src="docs/images/02-tool-redaction.png" alt="Tool output redaction and cross-file alias correlation" width="100%" /></p>
+![Tool output redaction and cross-file alias correlation](docs/images/02-tool-redaction.png)
 
 ### 3. Prompt Auto-Redact Mode (`prompt_policy: redact`)
 Switch **User prompt policy** to `redact` to scrub prompts transparently on the way out — even the model's reasoning only ever sees `[EMAIL_1]`, `[CARD_1]`, and `[SECRET_1]`.
 
-<p align="center"><img src="docs/images/03-prompt-redact.png" alt="Prompt auto-redaction mode" width="100%" /></p>
+![Prompt auto-redaction mode](docs/images/03-prompt-redact.png)
 
 ### 4. Live Memory-Only Session Status (`hush_session`)
 Inspect active policies, mapping counts, byte usage, and idle TTL at any time — or wipe mappings on demand.
 
-<p align="center"><img src="docs/images/04-session-status.png" alt="Session status showing active alias mappings" width="100%" /></p>
+![Session status showing active alias mappings](docs/images/04-session-status.png)
 
 ### 5. Exfiltration Guard — Disallowed Tools Blocked (Level B)
 With Level B enabled (`rehydrate_allowlist: ["write_file"]`), non-allow-listed tools like `terminal` are blocked from receiving active alias tokens.
 
-<p align="center"><img src="docs/images/05-exfil-guard.png" alt="Terminal tool blocked from receiving active alias tokens" width="100%" /></p>
+![Terminal tool blocked from receiving active alias tokens](docs/images/05-exfil-guard.png)
 
 ### 6. Selective Rehydration — Allow-Listed Local Tools Only (Level B)
 Allow-listed tools (`write_file`) receive real values on disk locally while the model's conversation history and read-backs remain completely redacted.
 
-<p align="center"><img src="docs/images/06-selective-rehydration.png" alt="Selective rehydration with write_file" width="100%" /></p>
+![Selective rehydration with write_file](docs/images/06-selective-rehydration.png)
 
 ### 7. Fail-Closed Safety on Cleared / Expired Aliases
 Once a session is cleared or its idle TTL expires, Hush refuses to write unresolved literal placeholders like `[EMAIL_1]` to disk.
 
-<p align="center"><img src="docs/images/07-fail-closed.png" alt="Fail-closed block after session clear" width="100%" /></p>
+![Fail-closed block after session clear](docs/images/07-fail-closed.png)
 
 ---
 
