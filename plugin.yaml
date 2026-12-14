@@ -1,5 +1,5 @@
 name: hush
-version: "0.1.0"
+version: "0.1.1"
 description: "Local privacy firewall, memory-only alias sessions, opt-in rehydration, and batch PII/secret auditor for Hermes."
 author: "branttorious"
 license: "MIT"
