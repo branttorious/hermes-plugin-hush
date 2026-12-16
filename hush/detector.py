@@ -19,6 +19,11 @@ from .category import normalize_label, placeholder
 
 MAX_TEXT_LENGTH = 100_000
 _DEFAULT_RULES_PATH = Path(__file__).with_name("rules.json")
+_MAX_EMAIL_LOCAL_LEN = 64
+_MAX_EMAIL_DOMAIN_LEN = 253
+_EMAIL_LOCAL_CHARS = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.!#$%&'*+/=?^_`{|}~-"
+)
 
 
 class SsnPolicy(str, Enum):
@@ -194,6 +199,50 @@ class RuleDetector:
             )
         self._rules = compiled
 
+    def _iter_email_spans(
+        self,
+        text: str,
+        rule: _CompiledRule,
+        code_starts: Sequence[int],
+    ) -> Iterable[tuple[int, int]]:
+        """Scan for email candidates by anchoring on '@' to avoid O(n^2) backtracking."""
+        n = len(text)
+        search_pos = 0
+        min_start = 0
+        while True:
+            at = text.find("@", search_pos)
+            if at == -1:
+                break
+            search_pos = at + 1
+            floor = max(min_start, code_starts[at])
+            local_start = at
+            limit = max(floor, at - _MAX_EMAIL_LOCAL_LEN)
+            while local_start > limit and text[local_start - 1] in _EMAIL_LOCAL_CHARS:
+                local_start -= 1
+            if local_start == at:
+                continue
+            # Reject local parts that run past RFC 5321's 64-character bound.
+            if (
+                local_start == at - _MAX_EMAIL_LOCAL_LEN
+                and local_start > floor
+                and text[local_start - 1] in _EMAIL_LOCAL_CHARS
+            ):
+                continue
+            # Allow one extra label (64 chars) past 253 so over-long domains are detected and rejected.
+            window_end = min(n, at + 1 + _MAX_EMAIL_DOMAIN_LEN + 64)
+            match = rule.regex.match(text, local_start, window_end)
+            if match is None:
+                continue
+            start, end = match.span(rule.capture)
+            if start < 0 or end <= start:
+                continue
+            if (end - (at + 1)) > _MAX_EMAIL_DOMAIN_LEN:
+                continue
+            yield start, end
+            min_start = end
+            if end > search_pos:
+                search_pos = end
+
     def detect(
         self,
         text: str,
@@ -211,8 +260,12 @@ class RuleDetector:
         for rule in self._rules:
             if rule.policy is not None and rule.policy != ssn_policy:
                 continue
-            for match in rule.regex.finditer(text):
-                start, end = match.span(rule.capture)
+            spans: Iterable[tuple[int, int]]
+            if rule.kind == "EMAIL":
+                spans = self._iter_email_spans(text, rule, code_starts)
+            else:
+                spans = (m.span(rule.capture) for m in rule.regex.finditer(text))
+            for start, end in spans:
                 if start < 0 or end <= start:
                     continue
                 if rule.kind == "EMAIL":

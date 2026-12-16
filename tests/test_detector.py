@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 import unittest
 from pathlib import Path
 
@@ -104,6 +105,50 @@ class TestDetectorFixtures(unittest.TestCase):
         self.assertEqual(
             masked,
             "Codename [PROJECT_1] belongs to client [CLIENT_1] (apollo).",
+        )
+
+    def test_long_input_email_linear_time_and_ordinary_redaction(self) -> None:
+        # 1. Long local-part-shaped sequence with no '@' must not backtrack quadratically.
+        no_at = "a.b_c-" * 16_000  # 96,000 chars, zero '@'
+        t0 = time.perf_counter()
+        self.assertEqual(self.detector.detect(no_at), [])
+        elapsed_no_at = time.perf_counter() - t0
+        self.assertLess(elapsed_no_at, 0.5, f"no-@ 96KB scan took {elapsed_no_at:.3f}s")
+
+        # 2. Long input with ordinary addresses embedded still redacts them cleanly.
+        padding = "a" * 50_000
+        long_with_emails = (
+            f"{padding} contact alice@example.com or "
+            f"`bob.smith+tag@sub.example.org` {padding}"
+        )
+        t1 = time.perf_counter()
+        findings = self.detector.detect(long_with_emails)
+        elapsed_with = time.perf_counter() - t1
+        self.assertLess(elapsed_with, 0.5, f"100KB email scan took {elapsed_with:.3f}s")
+        self.assertEqual(
+            [long_with_emails[f.char_start : f.char_end] for f in findings],
+            ["alice@example.com", "bob.smith+tag@sub.example.org"],
+        )
+        masked = mask(long_with_emails, findings, [f.id for f in findings])
+        self.assertIn("contact [EMAIL_1] or `[EMAIL_2]`", masked)
+        self.assertNotIn("alice@example.com", masked)
+        self.assertNotIn("bob.smith+tag@sub.example.org", masked)
+
+        # 3. Adversarial near-misses and over-long local parts/domains stay fast and bounded.
+        adversarial = (
+            "a" * 50_000 + "@example.com "
+            + "a@" * 10_000 + " "
+            + "ok@" + "b." * 140 + "com "
+            + "x" * 64 + "@valid.example "
+            + "y" * 65 + "@too-long.example"
+        )
+        t2 = time.perf_counter()
+        adv_findings = self.detector.detect(adversarial)
+        elapsed_adv = time.perf_counter() - t2
+        self.assertLess(elapsed_adv, 0.5, f"adversarial scan took {elapsed_adv:.3f}s")
+        self.assertEqual(
+            [adversarial[f.char_start : f.char_end] for f in adv_findings],
+            ["x" * 64 + "@valid.example"],
         )
 
 
